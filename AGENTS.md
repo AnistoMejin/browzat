@@ -6,7 +6,7 @@ Before starting the next phase, finish the current phase, run its phase-specific
 
 Run multi-browser verification in pairs when all-browser concurrency creates local resource pressure. A failed or timed-out concurrent run does not satisfy phase completion.
 
-## Current verified state (2026-11-24, version 1.0.0)
+## Current verified state (2026-11-25, version 1.0.0)
 
 - Fixed Chrome element screenshot hangs by using visible-tab capture plus cropping for non-transparent element screenshots, while retaining CDP for full-page and transparent captures.
 - Core checks run before the comfort cleanup section, because `tabs cleanup` intentionally closes every agent-owned tab.
@@ -14,11 +14,17 @@ Run multi-browser verification in pairs when all-browser concurrency creates loc
 - Phase-specific output checks pass on Chrome, Chromium, Edge and Firefox (8/8 each).
 - Core checks pass on Chrome, Chromium and Edge (66/66 each) and Firefox (72/72).
 - The full headless and headed Google Chrome suites pass (131/131 each), and `npm run check` passes.
-- The locally loaded Chrome extension and relay are paired on port 19789. The unpacked extension path is `C:\Entelegen\Projects\browser-mcp\dist\chromium`; reload it after building version 1.0.0.
+- The installed relay and the live Chrome and Firefox extensions are paired on port 19789 and all report version 1.0.0. The installed extension paths are `%USERPROFILE%\.mcp-servers\browser-mcp\dist\chromium` and `%USERPROFILE%\.mcp-servers\browser-mcp\dist\firefox\manifest.json`.
+- A live Chrome smoke test opened `https://example.com` and returned its accessibility snapshot successfully; the reported Chrome failure was not reproducible while the 1.0.0 relay and extension were connected.
 - Headed Chromium-family input waits for debugger UI layout changes before locating the first click target, resets the pointer after drag interception, retries transient tab-edit busy errors, and records a final visual frame on stop.
 - Release archive generation and `npm pack --dry-run` pass. Generated `release/` files are ignored because tag CI rebuilds and attaches them.
+- Commits `a196e95`, `3a3bc1f` and `8e1ae34` are pushed to `main`. Tag `v1.0.0`, its GitHub Actions release run and the public GitHub release all succeeded; the release contains Chromium, Firefox, npm tarball and SHA-256 assets.
 - GitHub/npm SEO uses the descriptive Browser MCP title and summary, focused discovery keywords/topics, an early quick-start, public feature/use-case copy and accurate repository metadata.
+- The GitHub social preview is uploaded and the public repository HTML exposes the custom repository image through `og:image`, with the expected title and description metadata.
+- Competitor research covers 2,727 discovered repositories, 18 close README comparisons and 10 source reference clones. The current assessment is 8.9/10 for technical capability, 6.4/10 for public-market readiness and 8.0/10 combined; browzat's strongest position is unified real-profile Chrome, Edge and Firefox automation.
 
 ## Pending verification
 
-- npm publishing needs `npm login` on this machine. Store publishing and Firefox signing remain owner-run release operations.
+- The `browzat` npm name still returns 404 and version 1.0.0 is not published. Publishing needs the owner to finish `npm login`/2FA on this machine, followed by `npm publish --access public` and `npm view browzat@1.0.0` verification.
+- Chrome Web Store publishing and Firefox signing/addons.mozilla.org publishing remain owner-run release operations.
+- Refresh the research landscape and README status text: the old gap table predates the implemented handoff, trusted Chromium input, upload, console/network capture and release work; README still contains stale private-repository and 0.4.0 test wording.
