@@ -255,7 +255,7 @@ press **Save and connect**. The name then stays with that profile.
 | `upload` | Put local files into a file input, or into the chooser a button opens |
 | `dialog` | Set the answer for the next alert / confirm / prompt |
 | `network_requests` | List a tab's requests (filter by URL, type, failed); `bodies: true` starts recording response bodies |
-| `network_request` | One request in detail: headers both ways, request body, response body |
+| `network_request` | One request in detail: headers both ways, request body, response body; common credentials and token fields are redacted by default |
 | `network_route` | Block or mock requests by URL pattern; list, remove, clear |
 | `network_conditions` | Chrome and Edge: offline, latency, slow download and upload |
 | `console_messages` | Console output, uncaught errors, unhandled rejections, failed loads |
@@ -280,7 +280,10 @@ patterns are a substring, a glob with `*`, or `/regex/flags`. Response bodies ar
 `bodies: true` (up to 1 MB each). Chrome and Edge show the debugging bar while bodies, routes or network conditions are
 on. On Firefox, mocks keep the server's status code (Firefox cannot change it) and network conditions are not
 available. The console on Chrome and Edge includes everything since the page started, even from before the agent
-looked; on Firefox it covers pages opened or navigated in agent tabs.
+looked; on Firefox it covers pages opened or navigated in agent tabs. Before network details reach the MCP client,
+the server redacts URL credentials, sensitive query fields, cookies, authorization/API-key headers and common secret
+fields in JSON and form bodies. Opaque binary response bytes are hidden. This is a defense-in-depth filter, not a
+guarantee for arbitrary prose; keep body recording off unless it is needed.
 | `evaluate` | Run JavaScript in the page |
 | `wait_for` | Wait for text or a selector to appear or disappear |
 | `screenshot` | Capture the visible viewport, full page or one element as JPEG, PNG or WebP |
@@ -341,6 +344,36 @@ Data lives in `~/.browser-mcp` (`%USERPROFILE%\.browser-mcp` on Windows): the pa
 screenshots in `output/`. Log times are IST; set `BROWSER_MCP_TZ` (for example `Europe/Berlin`) for another zone.
 `BROWSER_MCP_PORT` and `BROWSER_MCP_HOME` change the port and the data folder; a changed port must also be
 entered in each extension's popup.
+
+### Server safety policy
+
+Optional server policy lives in `~/.browser-mcp/config.json`. Environment variables override the file. Restart the
+MCP client after changing either one.
+
+```json
+{
+  "tools": "standard,network",
+  "evaluate": false,
+  "allow": ["example.com", "*.example.org"],
+  "block": ["bank.example"],
+  "max_result_chars": 80000,
+  "audit": true,
+  "reveal_sensitive": false
+}
+```
+
+| File setting | Environment override | Default |
+|---|---|---|
+| `tools` | `BROWSER_MCP_TOOLS` | `all`; presets are `slim`, `standard`, plus tool names or groups such as `network`, `storage`, `output`, `performance`, `checks` |
+| `evaluate` | `BROWSER_MCP_EVALUATE` | `true`; set false to remove agent-supplied JavaScript |
+| `allow` / `block` | `BROWSER_MCP_ALLOW` / `BROWSER_MCP_BLOCK` | no allow list or block list; comma-separated host patterns in environment variables |
+| `max_result_chars` | `BROWSER_MCP_MAX_RESULT_CHARS` | `80000`; larger results are cut and saved privately under `output/` |
+| `audit` | `BROWSER_MCP_AUDIT` | `true`; metadata-only records go to `audit.jsonl` without arguments or page data |
+| `reveal_sensitive` | `BROWSER_MCP_REVEAL_SENSITIVE` | `false`; when true, raw network headers, bodies and binary bytes can reach the agent |
+
+`reveal_sensitive` is deliberately an owner-controlled startup setting, not a tool argument an agent or a page can
+turn on. Leave it off for normal use. Even with it off, arbitrary text can contain secrets that no generic filter can
+recognise, and the dedicated cookie and storage tools return the values explicitly requested from them.
 
 ## Updating
 

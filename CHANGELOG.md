@@ -5,6 +5,12 @@ the version in `package.json` is also the extension version.
 
 ## [Unreleased]
 
+- Redact URL credentials, sensitive query fields, cookies, authorization/API-key headers and common secret fields in
+  network request and response bodies before they reach the MCP client. Raw network output now requires an explicit
+  owner-controlled startup setting; opaque binary response bytes are hidden by default.
+- Document the existing server tool presets, evaluate switch, site allow/block policy, result shaping and
+  metadata-only audit log.
+
 ## [1.0.0] - 2026-11-24
 
 First stable browzat release. It promotes the verified cross-browser MCP server, local relay and browser extensions

@@ -25,6 +25,7 @@ function loadConfig(C) {
     block: list(process.env.BROWSER_MCP_BLOCK || file.block), allow: list(process.env.BROWSER_MCP_ALLOW || file.allow),
     max: Math.min(Math.max(Number(process.env.BROWSER_MCP_MAX_RESULT_CHARS || file.max_result_chars) || 80000, 1000), 1000000),
     audit: bool(process.env.BROWSER_MCP_AUDIT != null ? process.env.BROWSER_MCP_AUDIT : file.audit, true),
+    revealSensitive: bool(process.env.BROWSER_MCP_REVEAL_SENSITIVE != null ? process.env.BROWSER_MCP_REVEAL_SENSITIVE : file.reveal_sensitive, false),
   };
 }
 

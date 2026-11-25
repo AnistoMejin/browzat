@@ -6,6 +6,7 @@ const readline = require('readline');
 const C = require('./common');
 const { loadToolModules, mergeTools, TAB } = require('./tool-modules');
 const policyFactory = require('./policy');
+const redactor = require('./redact');
 
 const TOOLS = [
   {
@@ -232,7 +233,7 @@ const TOOLS = [
   },
   {
     name: 'network_request',
-    description: 'Details of one request from network_requests: request and response headers, request body, and the response body when bodies are being recorded.',
+    description: 'Details of one request from network_requests: request and response headers, request body, and the response body when bodies are being recorded. Credentials, cookies and common token fields are redacted by default.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -562,29 +563,48 @@ async function runTool(name, a) {
       };
     }
     case 'network_requests': {
+      const reveal = !!(POLICY && POLICY.config.revealSensitive);
+      let redacted = 0;
       const lines = r.requests.map((e) => {
         const st = e.error ? 'ERR ' + e.error : e.status ? String(e.status) : '...';
-        const extra = [e.ms != null ? e.ms + ' ms' : '', e.cache ? 'cache' : '', e.route ? 'route:' + e.route : '', e.redirect ? '-> ' + e.redirect : ''].filter(Boolean).join(', ');
-        const url = e.url.length > 200 ? e.url.slice(0, 200) + '…' : e.url;
+        const redirect = redactor.redactUrl(e.redirect, reveal); redacted += redirect.count;
+        const extra = [e.ms != null ? e.ms + ' ms' : '', e.cache ? 'cache' : '', e.route ? 'route:' + e.route : '', e.redirect ? '-> ' + redirect.value : ''].filter(Boolean).join(', ');
+        const safe = redactor.redactUrl(e.url, reveal);
+        redacted += safe.count;
+        const url = safe.value.length > 200 ? safe.value.slice(0, 200) + '…' : safe.value;
         return `#${e.n} ${e.method} ${st} ${e.type} ${url}${extra ? '  (' + extra + ')' : ''}`;
       });
       const head = `${r.shown} of ${r.total} request(s)` + (r.bodies ? ', bodies recorded' : '') + (r.routes ? `, ${r.routes} route(s) active` : '');
-      return text(head + (lines.length ? '\n' + lines.join('\n') : '') + (r.notes || []).map((x) => '\nnote: ' + x).join(''));
+      return text(head + (lines.length ? '\n' + lines.join('\n') : '') + (r.notes || []).map((x) => '\nnote: ' + x).join('') +
+        (redacted ? '\nnote: sensitive URL values were redacted by the server' : ''));
     }
     case 'network_request': {
       const max = Math.min(Math.max(Number(a.max_chars) || 20000, 200), 200000);
+      const reveal = !!(POLICY && POLICY.config.revealSensitive);
+      let redacted = 0;
       const hdr = (list) => (list.length ? list.map(([k, v]) => `  ${k}: ${v}`).join('\n') : '  (none recorded)');
-      let out = `#${r.n} ${r.method} ${r.url}\nstatus: ${r.error ? 'ERR ' + r.error : r.statusLine || r.status || 'pending'}` +
+      const safeUrl = redactor.redactUrl(r.url, reveal); redacted += safeUrl.count;
+      const reqHeaders = redactor.redactHeaders(r.reqHeaders, reveal); redacted += reqHeaders.count;
+      const resHeaders = redactor.redactHeaders(r.resHeaders, reveal); redacted += resHeaders.count;
+      const reqBody = redactor.redactText(r.reqBody, redactor.headerValue(r.reqHeaders, 'content-type'), reveal); redacted += reqBody.count;
+      const responseText = r.body && !r.body.binary ? redactor.redactText(r.body.text, redactor.headerValue(r.resHeaders, 'content-type'), reveal) : null;
+      if (responseText) redacted += responseText.count;
+      const redirect = redactor.redactUrl(r.redirect, reveal); redacted += redirect.count;
+      let out = `#${r.n} ${r.method} ${safeUrl.value}\nstatus: ${r.error ? 'ERR ' + r.error : r.statusLine || r.status || 'pending'}` +
         `\ntype: ${r.type}${r.ms != null ? ', ' + r.ms + ' ms' : ''}${r.cache ? ', from cache' : ''}${r.ip ? ', ip ' + r.ip : ''}` +
-        (r.redirect ? `\nredirected to: ${r.redirect}` : '') + (r.route ? `\nroute: ${r.route}` : '') +
-        `\nrequest headers:\n${hdr(r.reqHeaders)}` + (r.reqBody ? `\nrequest body:\n${r.reqBody.slice(0, max)}` : '') +
-        `\nresponse headers:\n${hdr(r.resHeaders)}`;
+        (r.redirect ? `\nredirected to: ${redirect.value}` : '') + (r.route ? `\nroute: ${r.route}` : '') +
+        `\nrequest headers:\n${hdr(reqHeaders.value)}` + (reqBody.value ? `\nrequest body:\n${reqBody.value.slice(0, max)}` : '') +
+        `\nresponse headers:\n${hdr(resHeaders.value)}`;
       if (r.body) {
-        if (r.body.binary) out += `\nresponse body: binary, ${r.body.size} bytes${r.body.mime ? ' (' + r.body.mime + ')' : ''}` + (r.body.b64 ? `\nbase64: ${r.body.b64.slice(0, max)}` : '');
-        else out += `\nresponse body (${r.body.size} bytes${r.body.truncated ? ', cut at 1 MB' : ''}):\n` + r.body.text.slice(0, max) + (r.body.text.length > max ? `\n… cut at ${max} characters (raise max_chars)` : '');
+        if (r.body.binary) {
+          out += `\nresponse body: binary, ${r.body.size} bytes${r.body.mime ? ' (' + r.body.mime + ')' : ''}`;
+          if (r.body.b64 && reveal) out += `\nbase64: ${r.body.b64.slice(0, max)}`;
+          else if (r.body.b64) { out += '\nnote: binary response bytes are hidden by the server\'s sensitive-data policy'; redacted++; }
+        } else out += `\nresponse body (${r.body.size} bytes${r.body.truncated ? ', cut at 1 MB' : ''}):\n` + responseText.value.slice(0, max) + (responseText.value.length > max ? `\n… cut at ${max} characters (raise max_chars)` : '');
       } else if (r.bodyNote) {
         out += `\nnote: ${r.bodyNote}`;
       }
+      if (redacted) out += `\nnote: ${redacted} sensitive value(s) redacted by the server; only the owner can opt in to raw network data`;
       return text(out);
     }
     case 'network_route':

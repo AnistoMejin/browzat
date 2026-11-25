@@ -84,11 +84,12 @@ const FORM =`<!doctype html><html><head><meta charset="utf-8"><title>BMCP test</
 <div id="src" draggable="true" style="display:inline-block;padding:8px;background:#ddd">Drag me</div>
 <div id="dst" style="display:inline-block;padding:20px;border:2px dashed #888">Drop here</div> <span id="dropOut">not dropped</span>
 <div id="pad" style="width:120px;height:60px;background:#cde">Mouse pad</div> <span id="padOut">no mouse</span>
-<button id="load">Load data</button> <button id="failb">Load failing</button> <button id="post">Post data</button> <span id="netOut">no data</span>
+<button id="load">Load data</button> <button id="failb">Load failing</button> <button id="post">Post data</button> <button id="secret">Post secret data</button> <span id="netOut">no data</span>
 <script>
 document.getElementById('load').addEventListener('click', () => fetch('/api/data').then((r) => r.json()).then((j) => { document.getElementById('netOut').textContent = 'data=' + j.answer; }).catch(() => { document.getElementById('netOut').textContent = 'fetch failed'; }));
 document.getElementById('failb').addEventListener('click', () => fetch('/api/fail').then((r) => { document.getElementById('netOut').textContent = 'status=' + r.status; }).catch(() => { document.getElementById('netOut').textContent = 'fetch failed'; }));
 document.getElementById('post').addEventListener('click', () => fetch('/api/echo', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'name=zed&n=1' }).then((r) => r.text()).then((t) => { document.getElementById('netOut').textContent = t; }));
+document.getElementById('secret').addEventListener('click', () => fetch('/api/secret?access_token=url-secret&safe=visible', { method: 'POST', headers: { authorization: 'Bearer header-secret', 'content-type': 'application/json', 'x-api-key': 'request-header-secret' }, body: JSON.stringify({ safe: 'visible-body', password: 'request-body-secret' }) }).then((r) => r.json()).then((j) => { document.getElementById('netOut').textContent = j.safe; }));
 </script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -151,6 +152,19 @@ const pages = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => { body += c; });
     req.on('end', () => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('echo:' + body); });
+    return undefined;
+  }
+  if (req.url.startsWith('/api/secret')) {
+    req.resume();
+    req.on('end', () => {
+      res.writeHead(200, {
+        'content-type': 'application/json',
+        'set-cookie': 'sid=response-cookie-secret; Path=/; HttpOnly',
+        'x-api-key': 'response-header-secret',
+        'x-visible': 'visible-header',
+      });
+      res.end('{"safe":"visible-body","access_token":"response-body-secret"}');
+    });
     return undefined;
   }
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -526,6 +540,19 @@ async function runSection(s, tools) {
       // Body recording was on for this request, so the exact body (field order kept) comes from the debugger on
       // Chrome and Edge, and from the request bytes on Firefox.
       check('network_request shows the exact request body', /request body:\nname=zed&n=1(\n|$)/.test(r.text), r.text);
+
+      await call('click', { tab: ntab, selector: '#secret' });
+      await waitOut(/visible-body/);
+      await new Promise((res) => setTimeout(res, 500));
+      r = await call('network_requests', { tab: ntab, filter: '/api/secret' });
+      const secretN = numOf(r.text, /POST/);
+      check('network_requests redacts sensitive URL values', secretN != null && /access_token=%5Bredacted%5D/.test(r.text) && /safe=visible/.test(r.text) && !/url-secret/.test(r.text), r.text);
+      r = await call('network_request', { tab: ntab, request: secretN });
+      check('network_request redacts headers and structured bodies',
+        !/url-secret|header-secret|body-secret|cookie-secret/.test(r.text) &&
+        /Authorization: \[redacted\]/i.test(r.text) && /x-api-key: \[redacted\]/i.test(r.text) &&
+        /"safe":"visible-body"/.test(r.text) && /"password":"\[redacted\]"/.test(r.text) &&
+        /"access_token":"\[redacted\]"/.test(r.text) && /sensitive value\(s\) redacted/.test(r.text), r.text);
 
       await call('click', { tab: ntab, selector: '#failb' });
       await waitOut(/status=/);

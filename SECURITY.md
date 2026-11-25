@@ -22,6 +22,9 @@ Only the latest version on `main` receives fixes.
 | Pairing token | 256-bit random token in `~/.browser-mcp/token`, file mode 0600 on Linux. The extension and the relay each prove knowledge of it (HMAC challenge in both directions) before any command is accepted. |
 | Web pages cannot use the relay | Requests with a web `Origin` or an unexpected `Host` are refused. |
 | Agent scope | The agent sees and closes only tabs it opened unless told otherwise; password field values are never returned by `snapshot`. |
+| Network redaction | URL credentials, sensitive query fields, cookies, authorization/API-key headers and common secret fields in JSON/form bodies are redacted before network details reach the MCP client. |
+| Restricted tools | Owner-controlled presets can hide risky tools, disable agent-supplied JavaScript and allow or block destination hosts. |
+| Local audit | A metadata-only `audit.jsonl` records tool name, browser/tab, duration, success and result size, never tool arguments or page data. |
 
 ## Permissions
 
@@ -36,8 +39,13 @@ requests, and a content script that starts in every Firefox page. What is record
 - Only in tabs the agent opened, or a tab the agent was told to watch. Your other tabs are not recorded. The Firefox
   content script removes itself from those tabs as soon as it learns they are not the agent's, and puts the page's
   console back as it was.
-- Request and response headers include cookies and authorization headers, and request bodies can include form data.
-  This stays in the extension's memory, is shown only to the agent that asks, and is dropped when the tab closes.
+- The extension's in-memory record can include cookies, authorization headers and form data. Before a network result
+  reaches the MCP client, the server redacts URL credentials, sensitive query fields, cookie/authentication/API-key
+  headers and common token, password, session and secret fields in structured bodies. Binary response bytes are
+  hidden. The owner can deliberately disable this output filter only at server startup with
+  `BROWSER_MCP_REVEAL_SENSITIVE=1` or `"reveal_sensitive": true` in `~/.browser-mcp/config.json`.
+- Redaction is defense in depth, not a guarantee for arbitrary prose or an unknown encoding. Keep response-body
+  recording off unless needed. The in-memory network log is dropped when the tab closes.
 
 Since 0.6.0 the extension uses the `cookies` permission to read and change cookies for the site selected by a tab.
 Cookie and Web Storage values can be login secrets. They are returned only to the requesting agent and are never
@@ -60,6 +68,8 @@ the debugger attached until they are cleared.
 - Other software running under your user account can read the token file and drive your browsers.
 - An agent you connect can do anything you can do on the sites you are logged in to. Only connect agents you trust,
   and watch what they do.
+- Cookie/storage tools intentionally return requested values, and arbitrary page text, console output or an
+  unrecognised network-body format may still contain secrets. Do not treat redaction as a sandbox.
 - Firefox loads the add-on as a temporary, unsigned add-on.
 
 ## Secrets in this repository

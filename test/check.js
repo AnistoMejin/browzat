@@ -65,6 +65,22 @@ check('unit    URL patterns (network filter and routes)', () => {
   if (wrong.length) throw new Error('wrong result for ' + wrong.join('; '));
 });
 
+check('unit    network secrets are redacted by default', () => {
+  const redact = require(path.join(root, 'server', 'redact.js'));
+  const url = redact.redactUrl('https://alice:pw@example.com/a?access_token=url-secret&safe=visible#refresh_token=hash-secret');
+  if (/alice|\bpw\b|url-secret|hash-secret/.test(url.value) || !url.value.includes('safe=visible') || url.count !== 4) throw new Error('URL credentials or tokens were not redacted');
+  const headers = redact.redactHeaders([['Authorization', 'Bearer header-secret'], ['Cookie', 'sid=cookie-secret'], ['x-test', 'visible']]);
+  if (headers.count !== 2 || JSON.stringify(headers.value).includes('header-secret') || JSON.stringify(headers.value).includes('cookie-secret') || !JSON.stringify(headers.value).includes('visible')) throw new Error('sensitive headers were not redacted');
+  const json = redact.redactText('{"safe":"visible","nested":{"password":"body-secret","access_token":"json-secret"}}', 'application/json');
+  if (json.count !== 2 || /body-secret|json-secret/.test(json.value) || !json.value.includes('visible')) throw new Error('JSON secret fields were not redacted');
+  const form = redact.redactText('name=zed&authenticity_token=form-secret\n(parsed form fields)', 'application/x-www-form-urlencoded');
+  if (form.count !== 1 || form.value.includes('form-secret') || !form.value.includes('name=zed')) throw new Error('form secret fields were not redacted');
+  const generic = redact.redactText('Authorization: Bearer generic-secret', 'text/plain');
+  if (generic.count !== 1 || generic.value.includes('generic-secret')) throw new Error('bearer credentials were not redacted');
+  if (redact.sensitiveName('monkey') || !redact.sensitiveName('client_secret')) throw new Error('sensitive-name classification is wrong');
+  if (redact.redactText('password=owner-visible', 'application/x-www-form-urlencoded', true).value !== 'password=owner-visible') throw new Error('owner reveal gate did not preserve raw data');
+});
+
 const version = require(path.join(root, 'package.json')).version;
 check('build   extension/build.js', () => execFileSync(process.execPath, [path.join(root, 'extension', 'build.js')], { stdio: 'pipe' }));
 for (const target of ['chromium', 'firefox']) {
