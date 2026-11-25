@@ -1,10 +1,11 @@
 'use strict';
-// node server/cli.js start | status | pair [--open firefox,edge,chrome] [--profile "Profile 1"] [--wait 120] [--count N]
+// node server/cli.js start | status | doctor | pair [--open firefox,edge,chrome] [--profile "Profile 1"] [--wait 120] [--count N]
 //                    | reload [browser|all] | stop | copy-token
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const C = require('./common');
+const diagnostics = require('./diagnostics');
 
 const [cmd, ...rest] = process.argv.slice(2);
 const opt = (name, def) => {
@@ -61,6 +62,7 @@ async function printStatus() {
   console.log(`relay ${s.version} on 127.0.0.1:${s.port}, pid ${s.pid}, up ${s.uptimeSec} s`);
   if (!s.browsers.length) console.log('browsers: none connected');
   for (const b of s.browsers) console.log(`browser: ${b.id}  (${b.kind}, extension ${b.extension || '?'}, connected ${b.connectedSec} s)`);
+  for (const warning of diagnostics.versionWarnings(s, C.VERSION)) console.log('warning: ' + warning);
 }
 
 (async () => {
@@ -71,6 +73,12 @@ async function printStatus() {
   if (cmd === 'status') {
     if (!(await C.health())) return console.log('relay: not running (it starts with the next MCP session, `start` or `pair`)');
     return printStatus();
+  }
+  if (cmd === 'doctor') {
+    const result = await diagnostics.run(C);
+    console.log(result.text);
+    process.exitCode = result.exitCode;
+    return;
   }
   if (cmd === 'pair') {
     await C.ensureRelay();
@@ -124,7 +132,7 @@ async function printStatus() {
     copyToClipboard(C.readToken());
     return console.log('token copied to the clipboard (not shown); paste it into the extension popup');
   }
-  console.log('usage: node server/cli.js start | status | pair [--open firefox,edge,chrome] [--profile "Profile 1"] [--wait 120] [--count N] | reload [browser|all] | stop | copy-token');
+  console.log('usage: node server/cli.js start | status | doctor | pair [--open firefox,edge,chrome] [--profile "Profile 1"] [--wait 120] [--count N] | reload [browser|all] | stop | copy-token');
 })().catch((e) => {
   console.error('error: ' + ((e && e.message) || e));
   process.exit(1);

@@ -7,6 +7,7 @@ const C = require('./common');
 const { loadToolModules, mergeTools, TAB } = require('./tool-modules');
 const policyFactory = require('./policy');
 const redactor = require('./redact');
+const diagnostics = require('./diagnostics');
 
 const TOOLS = [
   {
@@ -410,6 +411,7 @@ function fmtStatus(s) {
   } else {
     for (const b of s.browsers) lines.push(`${b.id}  (${b.kind}, extension ${b.extension || '?'})`);
   }
+  for (const warning of diagnostics.versionWarnings(s, C.VERSION)) lines.push('warning: ' + warning);
   return lines.join('\n');
 }
 

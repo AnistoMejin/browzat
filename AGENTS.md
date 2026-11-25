@@ -29,11 +29,17 @@ Run multi-browser verification in pairs when all-browser concurrency creates loc
   default; binary response bytes are hidden. Raw network output requires the owner-controlled
   `BROWSER_MCP_REVEAL_SENSITIVE`/`reveal_sensitive` startup setting. Tool presets, the evaluate switch, site policy
   and the metadata-only audit log are documented.
+- Phase 2 reliability is complete. `browzat doctor` checks Node, installed files/builds, policy, token permissions,
+  writable data folders, relay health, port conflicts and connected-browser version skew without changing state.
+  CLI and MCP status output warn about mismatched relay/extension versions. The opt-in isolated recovery check stops
+  and automatically restarts the relay, waits for the extension to reconnect and reuses an existing agent tab; it
+  passes 4/4 separately on Chrome, Chromium, Edge and Firefox. Static checks pass.
 
 ## Pending verification
 
 - The `browzat` npm name still returns 404 and version 1.0.0 is not published. Publishing needs the owner to finish `npm login`/2FA on this machine, followed by `npm publish --access public` and `npm view browzat@1.0.0` verification.
 - Chrome Web Store publishing and Firefox signing/addons.mozilla.org publishing remain owner-run release operations.
 - Refresh the research landscape and README status text: the old gap table predates the implemented handoff, trusted Chromium input, upload, console/network capture and release work; README still contains stale private-repository and 0.4.0 test wording.
-- The next non-release phase is reliability: add a `doctor` command, version-skew diagnostics and focused
-  relay/extension reconnect and crash-recovery tests. Do not begin it until the security phase result is reported.
+- The next non-release phase is the permission model: strengthen per-domain and per-tool rules for existing tabs and
+  risky actions, add explicit user-controlled approval behaviour, and test it on every supported browser. Do not
+  begin it until the reliability phase result is reported.

@@ -102,7 +102,10 @@ browzat/                         (source folder; the repository root)
 │   ├── relay.js                 background daemon on 127.0.0.1; extensions connect over WebSocket (/ext),
 │   │                            MCP processes call POST /rpc; mutual HMAC check of the pairing token
 │   ├── mcp.js                   the MCP server the agent starts (stdio); defines the tools and forwards each call
-│   └── cli.js                   start | stop | status | pair | reload | copy-token
+│   ├── policy.js                tool presets, site rules, response limits and metadata-only audit records
+│   ├── redact.js                removes common credentials and secrets from network-tool output
+│   ├── diagnostics.js           read-only install/runtime checks and version-skew warnings
+│   └── cli.js                   start | stop | status | doctor | pair | reload | copy-token
 │
 ├── extension/                   browser side, one codebase for all three browsers
 │   ├── build.js                 builds dist/chromium (Manifest V3) and dist/firefox (Manifest V2)
@@ -333,6 +336,7 @@ Run these from the install folder.
 | Command | What it does |
 |---|---|
 | `node server/cli.js status` | Relay state and connected browsers |
+| `node server/cli.js doctor` | Read-only checks for Node, installed files/builds, policy, token permissions, writable data folders, relay health and version skew |
 | `node server/cli.js start` / `stop` | Start or stop the relay (it also starts by itself with the first MCP call) |
 | `node server/cli.js pair --open firefox,edge,chrome` | Pair browsers |
 | `node server/cli.js reload all` | Make every connected extension reload itself from disk |
@@ -421,6 +425,13 @@ feature section, or `--browsers <list>` to choose browsers.
 ```bash
 node test/bed.js
 node test/bed.js --browsers edge,firefox --only core
+```
+
+Relay crash recovery is intentionally opt-in because it restarts the isolated test relay. Run it on one throwaway
+browser at a time; it refuses real-profile mode:
+
+```bash
+E2E_RESTART=1 node test/bed.js --browsers firefox --only reliability
 ```
 
 New features can register server tools in `server/tools/` and extension handlers in `extension/src/feat-*.js`.

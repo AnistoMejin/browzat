@@ -81,6 +81,22 @@ check('unit    network secrets are redacted by default', () => {
   if (redact.redactText('password=owner-visible', 'application/x-www-form-urlencoded', true).value !== 'password=owner-visible') throw new Error('owner reveal gate did not preserve raw data');
 });
 
+check('unit    diagnostics report relay and extension version skew', () => {
+  const diagnostics = require(path.join(root, 'server', 'diagnostics.js'));
+  const warnings = diagnostics.versionWarnings({
+    version: '0.9.0',
+    browsers: [
+      { id: 'chrome-work', extension: '0.8.0' },
+      { id: 'firefox', extension: '' },
+      { id: 'edge', extension: '1.0.0' },
+    ],
+  }, '1.0.0');
+  const text = warnings.join('\n');
+  if (warnings.length !== 3 || !/relay version 0\.9\.0/.test(text) || !/chrome-work extension 0\.8\.0/.test(text) || !/firefox did not report/.test(text) || /edge/.test(text)) throw new Error('version-skew warnings are incomplete or noisy: ' + text);
+  const report = { checks: [{ level: 'ok', label: 'one', detail: 'good' }, { level: 'warn', label: 'two', detail: 'look' }, { level: 'fail', label: 'three', detail: 'bad' }] };
+  if (!/1 ok, 1 warning\(s\), 1 failure\(s\)/.test(diagnostics.format(report))) throw new Error('doctor summary is wrong');
+});
+
 const version = require(path.join(root, 'package.json')).version;
 check('build   extension/build.js', () => execFileSync(process.execPath, [path.join(root, 'extension', 'build.js')], { stdio: 'pipe' }));
 for (const target of ['chromium', 'firefox']) {

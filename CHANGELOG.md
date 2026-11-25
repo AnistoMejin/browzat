@@ -10,6 +10,10 @@ the version in `package.json` is also the extension version.
   owner-controlled startup setting; opaque binary response bytes are hidden by default.
 - Document the existing server tool presets, evaluate switch, site allow/block policy, result shaping and
   metadata-only audit log.
+- Add `browzat doctor` for read-only installation, policy, token-permission, relay and browser-version diagnostics;
+  status output now flags relay/extension version skew.
+- Add an opt-in isolated recovery test that stops the relay, verifies automatic restart and extension reconnect, and
+  proves an existing agent tab remains usable.
 
 ## [1.0.0] - 2026-11-24
 
