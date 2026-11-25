@@ -34,6 +34,17 @@ Run multi-browser verification in pairs when all-browser concurrency creates loc
   CLI and MCP status output warn about mismatched relay/extension versions. The opt-in isolated recovery check stops
   and automatically restarts the relay, waits for the extension to reconnect and reuses an existing agent tab; it
   passes 4/4 separately on Chrome, Chromium, Edge and Firefox. Static checks pass.
+- The local `main` HEAD is `c4e4916` after the reliability phase. It includes local commits `b98cca4`, `2c7b057`
+  and `c4e4916` beyond `origin/main`; they have not been pushed. The installed relay and Firefox extension remain on
+  version 1.0.0.
+- An npm account signup was attempted in a Firefox agent tab with intended username `anisto`. npm returned its generic
+  account-creation failure even after a real user click, and `npm whoami` still returned `ENEEDAUTH`; signup/publish
+  work is paused. No email address or password is stored in project memory.
+- The npm flow exposed a security gap: when a site changes a password input to `type=text` for a Show Password state,
+  `snapshot` can return its value. The affected password must be treated as compromised and changed. Fix and test
+  password-like field masking before resuming the permission-model roadmap.
+- The npm agent tabs were cleaned up; no agent-owned Firefox tab remains. The user's current next focus is setting up
+  a LinkedIn MCP, so browzat roadmap work should stay paused until explicitly resumed.
 
 ## Pending verification
 
@@ -42,4 +53,4 @@ Run multi-browser verification in pairs when all-browser concurrency creates loc
 - Refresh the research landscape and README status text: the old gap table predates the implemented handoff, trusted Chromium input, upload, console/network capture and release work; README still contains stale private-repository and 0.4.0 test wording.
 - The next non-release phase is the permission model: strengthen per-domain and per-tool rules for existing tabs and
   risky actions, add explicit user-controlled approval behaviour, and test it on every supported browser. Do not
-  begin it until the reliability phase result is reported.
+  begin it until the password-like field masking regression is fixed and the user explicitly resumes browzat work.
