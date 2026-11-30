@@ -117,7 +117,7 @@ browzat/                         (source folder; the repository root)
 │       ├── page.js              functions injected into web pages: snapshot, click, type, keys, wait
 │       ├── feat-*.js            modular storage, output, performance and quality-check features
 │       ├── early.js             Firefox: starts the console recorder with each page, removes it from non-agent tabs
-│       ├── popup.html           toolbar popup: profile name, relay port, manual token, Save and connect, Unpair
+│       ├── popup.html           toolbar popup: tab-group switch, profile name, relay port, manual token, Save and connect, Unpair
 │       └── popup.js
 │
 ├── test/                        tests and helpers (copied to the install folder too, so tests run there)
@@ -311,6 +311,10 @@ its popup lists open handoffs with the same two buttons, for pages where the car
 
 Tab handles look like `firefox:12`. The agent sees only the tabs it opened unless it asks for all tabs, and it
 refuses to close a tab it did not open unless told to force it. Password field values are never included in a snapshot.
+
+**Tab group (Chrome and Edge):** new agent tabs join one green **browzat** tab group per window. To stop that, open
+the extension popup and turn off **Group agent tabs**. The agent's open tabs then leave the group and new ones open
+without a group; your own tabs are not moved.
 
 **Firefox containers (Multi-Account Containers):** `tabs` with `action: "containers"` lists them, and
 `action: "new"` with `container: "Work"` opens a tab inside one. If the containers add-on reopens a site in its

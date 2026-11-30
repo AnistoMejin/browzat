@@ -54,7 +54,7 @@ Permission justifications follow.
 - `cookies` implements the explicitly invoked cookie and storage-state tools for one site.
 - `webRequest` and `webNavigation` provide request diagnostics, routing and early page hooks.
 - `declarativeNetRequest` applies per-tab request-header overrides requested through emulation.
-- `tabGroups` keeps agent-created tabs visibly grouped.
+- `tabGroups` keeps agent-created tabs visibly grouped in one "browzat" group per window; the popup switch "Group agent tabs" turns this off.
 - `<all_urls>` is required because the user can direct the local agent to any site and page scripts must run there.
 
 Chrome requires a single narrow purpose, justification for every permission, accurate data disclosures and a public

@@ -971,6 +971,63 @@ async function editTabs(fn) {
   }
 }
 
+// ---- the browzat tab group (Chromium only) ----
+// New agent tabs join one green "browzat" group per window. The user switches this off in the popup, which stores
+// groupTabs: false; it is on when the setting was never saved.
+
+const AGENT_GROUP = 'browzat';
+const canGroup = () => !IS_FIREFOX && !!(api.tabs.group && api.tabGroups);
+let groupQueue = Promise.resolve();
+
+async function groupTabsOn() {
+  try { return (await api.storage.local.get('groupTabs')).groupTabs !== false; } catch (e) { return true; }
+}
+
+// Adds the tab to the window's existing browzat group, or makes that group. Calls run one at a time, so two tabs
+// opened at the same moment end up in one group instead of two. Returns true when the tab is in the group.
+function joinAgentGroup(t) {
+  const run = groupQueue.then(async () => {
+    if (!canGroup() || !(await groupTabsOn())) return false;
+    try {
+      const found = await api.tabGroups.query({ windowId: t.windowId, title: AGENT_GROUP });
+      for (const g of found) {
+        try { await editTabs(() => api.tabs.group({ tabIds: [t.id], groupId: g.id })); return true; } catch (e) {}
+      }
+      const groupId = await editTabs(() => api.tabs.group({ tabIds: [t.id], createProperties: { windowId: t.windowId } }));
+      await editTabs(() => api.tabGroups.update(groupId, { title: AGENT_GROUP, color: 'green', collapsed: false }));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  });
+  groupQueue = run.catch(() => false);
+  return run;
+}
+
+// Switching the setting off also takes the agent's open tabs out of browzat groups; the user's own tabs stay put.
+async function ungroupAgentTabs() {
+  if (!canGroup()) return;
+  const agent = await getAgentTabs();
+  let groups = [];
+  try { groups = await api.tabGroups.query({ title: AGENT_GROUP }); } catch (e) { return; }
+  const ids = new Set(groups.map((g) => g.id));
+  if (!ids.size) return;
+  const tabs = (await api.tabs.query({})).filter((x) => agent.has(x.id) && ids.has(x.groupId));
+  if (!tabs.length) return;
+  try {
+    await editTabs(() => api.tabs.ungroup(tabs.map((x) => x.id)));
+  } catch (e) {
+    // A tab closed in between makes the whole call fail; ungroup the rest one by one.
+    for (const x of tabs) { try { await editTabs(() => api.tabs.ungroup(x.id)); } catch (e2) {} }
+  }
+}
+
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.groupTabs && changes.groupTabs.newValue === false) {
+    groupQueue = groupQueue.then(ungroupAgentTabs).catch(() => {});
+  }
+});
+
 const handlers = {
   async tabs(p) {
     const action = p.action || 'list';
@@ -1003,13 +1060,7 @@ const handlers = {
       }
       agent.add(t.id);
       await saveAgentTabs();
-      if (!IS_FIREFOX && api.tabs.group && api.tabGroups) {
-        try {
-          const groupId = await editTabs(() => api.tabs.group({ tabIds: [t.id] }));
-          await editTabs(() => api.tabGroups.update(groupId, { title: 'browzat', color: 'green', collapsed: false }));
-          t.group = group = 'browzat';
-        } catch (e) {}
-      }
+      if (await joinAgentGroup(t)) t.group = group = AGENT_GROUP;
       if (url === 'about:blank') return brief(t, agent, null, cmap);
       const timeout = clamp(p.timeout_ms || 30000, 1000, 120000);
       let r;

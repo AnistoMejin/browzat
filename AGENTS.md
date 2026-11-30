@@ -46,6 +46,13 @@ Run multi-browser verification in pairs when all-browser concurrency creates loc
 - The npm agent tabs were cleaned up; no agent-owned Firefox tab remains. The user's current next focus is setting up
   a LinkedIn MCP, so browzat roadmap work should stay paused until explicitly resumed.
 
+- Tab-group switch (2026-11-30): the Chromium popup has a "Group agent tabs" switch (storage.local `groupTabs`,
+  default on). New agent tabs reuse the window's existing browzat group instead of creating one group per tab
+  (the old code created four groups for four tabs), and turning the switch off ungroups only agent-owned tabs.
+  A CDP check on Chrome for Testing passes 19/19 (old code fails the one-group checks). Comfort checks pass on
+  Chromium, Edge, Chrome (4/4) and Firefox (3/3). Core checks pass on Edge, Chrome (68/68), Firefox (74/74) and
+  Chromium (68/68 when run alone; 3 timing failures in the concurrent Chromium+Firefox pair). `npm run check` passes.
+
 ## Pending verification
 
 - The `browzat` npm name still returns 404 and version 1.0.0 is not published. Publishing needs the owner to finish `npm login`/2FA on this machine, followed by `npm publish --access public` and `npm view browzat@1.0.0` verification.

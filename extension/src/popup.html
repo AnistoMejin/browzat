@@ -21,6 +21,16 @@
   .ho .msg { white-space: pre-wrap; margin-bottom: 4px; }
   .ho .tab { color: #555; font-size: 12px; margin-bottom: 6px; word-break: break-all; }
   .ho .row { margin-top: 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 6px 8px; border-radius: 6px; background: #f6f6f6; cursor: pointer; }
+  .opt[hidden] { display: none; }
+  .opt svg { flex: none; color: #188038; }
+  .opt span { flex: 1; }
+  .opt small { display: block; color: #666; font-size: 11px; }
+  .opt input { appearance: none; flex: none; width: 32px; height: 18px; margin: 0; padding: 0; border-radius: 9px; background: #bbb; position: relative; cursor: pointer; transition: background .15s; }
+  .opt input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .opt input:checked { background: #188038; }
+  .opt input:checked::after { left: 16px; }
+  .opt input:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -30,6 +40,11 @@
 </header>
 <div id="st">Checking…</div>
 <div id="handoffs"></div>
+<label class="opt" id="grouprow" for="group" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M2 9V5a2 2 0 0 1 2-2h5l2 4"/><path d="M13 7l-2-4"/></svg>
+  <span>Group agent tabs<small id="groupnote">New agent tabs join the green browzat group</small></span>
+  <input id="group" type="checkbox" role="switch">
+</label>
 <label for="name">Name of this browser (optional)</label>
 <input id="name" placeholder="for example firefox, chrome-work">
 <label for="port">Relay port</label>

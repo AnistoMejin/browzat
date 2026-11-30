@@ -14,6 +14,11 @@ the version in `package.json` is also the extension version.
   status output now flags relay/extension version skew.
 - Add an opt-in isolated recovery test that stops the relay, verifies automatic restart and extension reconnect, and
   proves an existing agent tab remains usable.
+- Add a "Group agent tabs" switch to the Chrome and Edge extension popup. It is on by default. Turning it off stops new
+  agent tabs from joining the green browzat tab group and takes the agent's open tabs out of it; the user's own tabs
+  stay where they are.
+- Fix new agent tabs each creating their own "browzat" tab group: they now join the window's existing group, also
+  when several tabs open at the same moment.
 
 ## [1.0.0] - 2026-11-24
 

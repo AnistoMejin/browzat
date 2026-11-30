@@ -80,6 +80,25 @@ $('save').addEventListener('click', async () => {
   refresh();
 });
 
+// Tab grouping switch, Chromium only: browzat does not group tabs in Firefox. On unless the user turned it off.
+const GROUP_NOTE = {
+  true: 'New agent tabs join the green browzat group',
+  false: 'Off: new agent tabs open without a group',
+};
+async function initGroupSwitch() {
+  if (typeof api.runtime.getBrowserInfo === 'function' || !api.tabGroups) return;
+  let on = true;
+  try { on = (await api.storage.local.get('groupTabs')).groupTabs !== false; } catch (e) {}
+  $('group').checked = on;
+  $('groupnote').textContent = GROUP_NOTE[on];
+  $('grouprow').hidden = false;
+  $('group').addEventListener('change', async () => {
+    const value = $('group').checked;
+    $('groupnote').textContent = GROUP_NOTE[value];
+    await api.storage.local.set({ groupTabs: value });
+  });
+}
+
 $('unpair').addEventListener('click', async () => {
   await api.storage.local.remove('token');
   await api.runtime.sendMessage({ type: 'bmcp-reconnect' });
@@ -88,4 +107,5 @@ $('unpair').addEventListener('click', async () => {
 
 refresh();
 refreshHandoffs();
+initGroupSwitch();
 setInterval(() => { refresh(); refreshHandoffs(); }, 1000);
