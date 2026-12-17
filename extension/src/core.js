@@ -1060,7 +1060,7 @@ const handlers = {
       }
       agent.add(t.id);
       await saveAgentTabs();
-      if (await joinAgentGroup(t)) t.group = group = AGENT_GROUP;
+      // Tab grouping on open is switched off (15-Dec-2026, on request): new agent tabs are no longer put in the browzat group.
       if (url === 'about:blank') return brief(t, agent, null, cmap);
       const timeout = clamp(p.timeout_ms || 30000, 1000, 120000);
       let r;
